@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"os"
 
 	"github.com/deen-q/gator/internal/config"
 )
@@ -22,17 +24,29 @@ func main() {
 		fmt.Println(err)
 		return
 	}
+	s := &state{cfg: &cfg}
 
-	err = cfg.SetUser("deen-q")
-	if err != nil {
-		fmt.Println(err)
-		return
+	fmt.Println(s)
+
+	c := commands{cmds: make(map[string]func(*state, command) error)}
+	c.register("login", handlerLogin)
+
+	cliArgs := os.Args
+	if len(cliArgs) < 2 {
+		// 1st = program name which is ignored (?)
+		fmt.Errorf("less than 2 args")
+		os.Exit(1) // or use log.Fatal
 	}
 
-	cfg, err = config.Read()
+	// at first I thought there were just 2 args, 0 and 1
+	// cmdName := cliArgs[0]
+	cmdName := cliArgs[1]
+	// cmdArgs := cliArgs[1]
+	cmdArgs := cliArgs[2:]
+	cmd := command{name: cmdName, args: cmdArgs}
+
+	err = c.run(s, cmd)
 	if err != nil {
-		fmt.Println(err)
-		return
+		log.Fatal(err)
 	}
-	fmt.Println(cfg)
 }
